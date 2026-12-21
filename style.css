@@ -186,3 +186,7 @@ svg.chart{width:100%;height:auto;display:block}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.bad{background:var(--red);color:#fff}
 @media (min-width:700px){#app{padding-top:30px}}
+
+/* Ventana de la app más baja que la pantalla (iOS): barra lo más abajo posible */
+.gap .tabbar{padding-bottom:4px}
+.gap #app{padding-bottom:92px}

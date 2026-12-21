@@ -22,7 +22,7 @@ const DOWL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const longDate = s => parse(s).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = s => parse(s).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 const liters = ml => String(+(ml / 1000).toFixed(2));
-const VERSION = '2.1';
+const VERSION = '2.2';
 const GRACE = 2;            // días de gracia por semana
 const COUNT_AT = 70;        // % mínimo para que un día cuente en la racha
 
@@ -571,10 +571,17 @@ function render(enter = false) {
 }
 function diag() {
   const el = $('#diag'); if (!el) return;
+  const m = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;height:' + css; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; };
   const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top)';
   document.body.appendChild(pr); const cs = getComputedStyle(pr), inB = cs.paddingBottom, inT = cs.paddingTop; pr.remove();
-  const tb = $('#tabs').getBoundingClientRect();
-  el.textContent = `Versión ${VERSION} · pantalla ${screen.width}×${screen.height} · ventana ${innerWidth}×${innerHeight} · margen sup ${inT} / inf ${inB} · barra baja a ${Math.round(innerHeight - tb.bottom)}px del borde`;
+  const tb = $('#tabs').getBoundingClientRect(), vv = window.visualViewport;
+  const sa = !!navigator.standalone, dm = matchMedia('(display-mode: standalone)').matches;
+  el.innerHTML = `Versión ${VERSION}<br>pantalla ${screen.width}×${screen.height} · ventana ${innerWidth}×${innerHeight}<br>margen sup ${inT} / inf ${inB} · barra a ${Math.round(innerHeight - tb.bottom)}px del borde<br>standalone: ${sa} · display-mode: ${dm} · visualViewport ${vv ? Math.round(vv.height) + ' (x' + vv.scale + ')' : '—'}<br>vh ${m('100vh')} · dvh ${m('100dvh')} · svh ${m('100svh')} · lvh ${m('100lvh')} · fill ${m('-webkit-fill-available')}<br>dpr ${devicePixelRatio}`;
+}
+// Si la ventana de la app es más baja que la pantalla, la barra se pega lo más abajo posible.
+function applyGap() {
+  const gap = screen.height - innerHeight, sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  document.documentElement.classList.toggle('gap', !!sa && gap > 24 && gap < 140 && innerHeight > innerWidth);
 }
 function setTab(t) { S.ui.tab = t; save(); render(true); }
 
@@ -827,6 +834,7 @@ document.addEventListener('visibilitychange', () => {
 /* ───────────── Inicio ───────────── */
 const hashTab = location.hash.replace('#', '');
 if (TABS.some(t => t[0] === hashTab)) S.ui.tab = hashTab;
+applyGap(); addEventListener('resize', applyGap);
 render(true);
 if (!S.setup) openOnboarding();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
