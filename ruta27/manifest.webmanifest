@@ -1,0 +1,17 @@
+{
+  "name": "Ruta 27",
+  "short_name": "Ruta 27",
+  "description": "Tu sistema para cumplir tus objetivos del 2027",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0c0a",
+  "theme_color": "#0a0c0a",
+  "lang": "es",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
