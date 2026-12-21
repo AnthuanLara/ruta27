@@ -22,7 +22,7 @@ const DOWL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const longDate = s => parse(s).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = s => parse(s).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 const liters = ml => String(+(ml / 1000).toFixed(2));
-const VERSION = '2.3';
+const VERSION = '2.4';
 const GRACE = 2;            // días de gracia por semana
 const COUNT_AT = 70;        // % mínimo para que un día cuente en la racha
 

@@ -8,7 +8,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;font-size:16px}
-body{position:fixed;inset:0;width:100%}
+body{position:fixed;inset:0;width:100%;touch-action:manipulation}
 /* La pantalla scrollea dentro de #app; la barra de abajo queda fija y nunca se mueve. */
 #app{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
   padding:calc(env(safe-area-inset-top) + 18px) 0 calc(104px + min(env(safe-area-inset-bottom), 12px))}
@@ -188,7 +188,7 @@ svg.chart{width:100%;height:auto;display:block}
 @media (min-width:700px){#app{padding-top:30px}}
 
 /* Ventana de la app más baja que la pantalla (iOS): barra lo más abajo posible */
-.gap .tabbar{padding-bottom:4px}
+.gap .tabbar{padding-bottom:6px;background:#0a0c0a;backdrop-filter:none;-webkit-backdrop-filter:none}
 .gap #app{padding-bottom:92px}
 /* Modo borde real: usa 100lvh (pantalla completa) en lugar de la ventana dinámica */
 .low,.low body{height:100lvh}
