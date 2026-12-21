@@ -22,6 +22,7 @@ const DOWL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const longDate = s => parse(s).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = s => parse(s).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 const liters = ml => String(+(ml / 1000).toFixed(2));
+const VERSION = '2.0';
 const GRACE = 2;            // días de gracia por semana
 const COUNT_AT = 70;        // % mínimo para que un día cuente en la racha
 
@@ -471,6 +472,7 @@ function viewMore() {
     <div class="item" data-a="goals"><div class="ic">🎯</div><div class="tx"><b>Mis metas</b><small class="mut">${nf(g.kcal)} kcal · ${g.protein} g prot · ${liters(g.water)} L · ${nf(g.steps)} pasos</small></div><div class="rt mut">›</div></div>
     <div class="item" data-a="habits-edit"><div class="ic">✅</div><div class="tx"><b>Mis hábitos</b><small class="mut">${S.habits.length} hábitos de “días sin”</small></div><div class="rt mut">›</div></div>
     <div class="item" data-a="profile-edit"><div class="ic">👤</div><div class="tx"><b>Mi perfil</b><small class="mut">${esc(S.profile.name)} · ${S.profile.height} cm · ${S.profile.startWeight} → ${S.profile.goalWeight} kg</small></div><div class="rt mut">›</div></div>
+    <div class="item" data-a="update"><div class="ic">🔄</div><div class="tx"><b>Buscar actualización</b><small class="mut">Versión ${VERSION} · recarga la app sin perder tus datos</small></div><div class="rt mut">›</div></div>
     <div class="item" data-a="backup"><div class="ic">💾</div><div class="tx"><b>Copia de seguridad</b><small class="mut">Exportar o restaurar tus datos</small></div><div class="rt mut">›</div></div>
   </div>
 
@@ -628,6 +630,12 @@ const A = {
     <label class="f">Foto</label><input type="file" name="file" accept="image/*" required><button class="btn mt">Guardar foto</button></form>`),
   'photo-open': async (d) => { const ps = await photoAll(), p = ps.find(x => x.id === d.id); if (!p) return; openSheet(`${p.view} · ${shortDate(p.d)}`, `<img src="${p.data}" style="width:100%;border-radius:16px" alt=""><button class="btn danger mt" data-a="photo-del" data-id="${p.id}">Borrar foto</button>`); },
   'photo-del': async (d) => { if (!confirm('¿Borrar esta foto?')) return; await photoDel(d.id); closeSheet(); render(); },
+  update: async () => {
+    toast('🔄 Buscando actualización…');
+    try { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; await Promise.all(regs.map(r => r.unregister())); } catch (e) {}
+    try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+    flush(); setTimeout(() => location.reload(), 500);
+  },
   backup: () => openSheet('Copia de seguridad', `<div class="infobox">Guarda un archivo con todos tus datos (menos las fotos). Útil para cambiar de teléfono o por seguridad. Hazlo una vez a la semana.</div>
     <button class="btn mt" data-a="export">⬇️ Exportar mis datos</button>
     <label class="f">Restaurar desde un archivo</label><input type="file" id="imp" accept="application/json,.json"><button class="btn alt mt2" data-a="import">⬆️ Restaurar</button>
