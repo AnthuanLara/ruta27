@@ -203,7 +203,7 @@ function ring(p, size = 120, sw = 12, color = 'var(--lime)', inner = '') {
   const r = (size - sw) / 2, c = 2 * Math.PI * r, off = c * (1 - clamp01(p)), m = size / 2;
   return `<div class="ring" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
     <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${sw}"/>
-    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 ${m} ${m})"/>
+    <circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" style="--c:${c}" transform="rotate(-90 ${m} ${m})"/>
     </svg><div class="ring-in">${inner}</div></div>`;
 }
 const bar = (p, color = 'var(--lime)') => `<div class="bar"><i style="width:${Math.round(clamp01(p) * 100)}%;background:${color}"></i></div>`;
@@ -237,14 +237,18 @@ function barChart(items, { max, goal, color = 'var(--lime)', fmtV = v => v } = {
 
 /* ───────────── Sheets (ventanas inferiores) ───────────── */
 function openSheet(title, html, lock = false) {
-  closeSheet();
+  closeSheet(true);
   const el = document.createElement('div'); el.className = 'sheet-wrap';
   el.innerHTML = `<div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="sheet-h"><b>${esc(title)}</b>${lock ? '' : '<button class="x" data-a="close" aria-label="Cerrar">✕</button>'}</div><div class="sheet-b">${html}</div></div>`;
   if (!lock) el.addEventListener('click', e => { if (e.target === el) closeSheet(); });
   document.body.appendChild(el); document.body.classList.add('noscroll');
   return el;
 }
-function closeSheet() { $$('.sheet-wrap').forEach(e => e.remove()); document.body.classList.remove('noscroll'); }
+function closeSheet(now) {
+  const ws = $$('.sheet-wrap'); document.body.classList.remove('noscroll');
+  if (now === true) { ws.forEach(e => e.remove()); return; }
+  ws.forEach(e => { e.classList.add('out'); setTimeout(() => e.remove(), 230); });
+}
 function setSheetBody(html) { const b = $('.sheet-b'); if (!b) return; const st = b.scrollTop; b.innerHTML = html; b.scrollTop = st; }
 
 /* ───────────── Vista: HOY ───────────── */
@@ -277,7 +281,7 @@ function viewToday() {
 
   <div class="card hero">
     <div class="row" style="gap:18px">
-      ${ring(sc / 100, 124, 13, sc >= COUNT_AT ? 'var(--lime)' : 'var(--orange)', `<b>${sc}%</b><small class="mut">del día</small>`)}
+      ${ring(sc / 100, 124, 13, sc >= COUNT_AT ? 'var(--lime)' : 'var(--orange)', `<b data-count="${sc}">${sc}%</b><small class="mut">del día</small>`)}
       <div style="flex:1;min-width:0">
         <div class="stat"><b style="font-size:26px">🔥 ${st.cur} <span style="font-size:14px;font-weight:700" class="mut">${st.cur === 1 ? 'día' : 'días'}</span></b><small class="mut">racha · récord ${st.best}</small></div>
         <div class="row wrap mt2" style="gap:6px"><span class="pill ${st.graceLeft ? 'lime' : 'warn'}">🛡️ Gracia ${st.graceLeft}/${GRACE}</span><span class="pill">${ws.counted}/7 esta semana</span></div>
@@ -488,18 +492,84 @@ const TABS = [
   ['progress', 'Progreso', '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', viewProgress],
   ['more', 'Más', '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>', viewMore]
 ];
-function render() {
+let renderedTab = null, touch = null;
+const lastScores = {};
+
+function renderTabs(active) {
+  const nav = $('#tabs'), idx = Math.max(0, TABS.findIndex(t => t[0] === active));
+  if (!nav.dataset.ready) {
+    nav.innerHTML = `<div class="tabs-in"><span class="ind"></span>${TABS.map(t => `<button data-a="tab" data-v="${t[0]}" aria-label="${t[1]}"><svg viewBox="0 0 24 24">${t[2]}</svg>${t[1]}</button>`).join('')}</div>`;
+    nav.dataset.ready = '1';
+  }
+  $$('button', nav).forEach((b, i) => b.classList.toggle('on', i === idx));
+  $('.ind', nav).style.transform = `translateX(${idx * 100}%)`;
+}
+// Guarda cómo estaban las barras y anillos para que al actualizar se animen suavemente.
+function snapshotAnim() {
+  return { bars: $$('#app .bar i').map(e => e.style.width), rings: $$('#app .ring circle:nth-child(2)').map(e => e.getAttribute('stroke-dashoffset')) };
+}
+function tween(snap) {
+  const bars = $$('#app .bar i'), rings = $$('#app .ring circle:nth-child(2)');
+  if (bars.length === snap.bars.length) bars.forEach((b, i) => {
+    const to = b.style.width, from = snap.bars[i];
+    if (from && from !== to) { b.style.transition = 'none'; b.style.width = from; void b.offsetWidth; b.style.transition = ''; requestAnimationFrame(() => (b.style.width = to)); }
+  });
+  if (rings.length === snap.rings.length) rings.forEach((c, i) => {
+    const to = c.getAttribute('stroke-dashoffset'), from = snap.rings[i];
+    if (from && from !== to) { c.style.transition = 'none'; c.setAttribute('stroke-dashoffset', from); void c.getBoundingClientRect(); c.style.transition = ''; requestAnimationFrame(() => c.setAttribute('stroke-dashoffset', to)); }
+  });
+}
+function countUp(root) {
+  $$('[data-count]', root).forEach(el => {
+    const to = +el.dataset.count, t0 = performance.now(), dur = 800;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e) + '%'; if (k < 1) requestAnimationFrame(step); };
+    el.textContent = '0%'; requestAnimationFrame(step);
+  });
+}
+function applyTouch() {
+  if (!touch || touch.a === 'tab') { touch = null; return; }
+  const t = touch; touch = null;
+  const sel = `[data-a="${t.a}"]` + (t.id ? `[data-id="${t.id}"]` : '') + (t.v !== undefined ? `[data-v="${t.v}"]` : '');
+  const el = $(sel, $('#app')); if (!el) return;
+  const host = el.closest('.card,.item') || el;
+  const tgt = $('.tick', el) || $('.big, .tick', host) || host;
+  tgt.classList.remove('pop'); void tgt.offsetWidth; tgt.classList.add('pop');
+}
+function celebrate() {
+  toast('🔥 ¡Día ganado! +25 XP');
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cols = ['#9be22b', '#ffd23f', '#4da3ff', '#ff8a3d', '#a678ff'];
+  for (let i = 0; i < 44; i++) {
+    const p = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 110 + Math.random() * 230;
+    p.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 130}px;--r:${Math.random() * 720 - 360}deg;background:${cols[i % 5]};animation-delay:${Math.random() * 90}ms`;
+    box.appendChild(p);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 1700);
+}
+function checkCelebrate() {
+  const t = today(); if (cur !== t) return;
+  const sc = score(t), prev = lastScores[t]; lastScores[t] = sc;
+  if (prev !== undefined && prev < COUNT_AT && sc >= COUNT_AT) celebrate();
+}
+function render(enter = false) {
   const tab = TABS.find(t => t[0] === S.ui.tab) || TABS[0];
-  const app = $('#app'), y = window.scrollY;
-  app.innerHTML = tab[3]() + `<div class="tabbar"><nav>${TABS.map(t => `<button class="${t[0] === tab[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}" aria-label="${t[1]}"><svg viewBox="0 0 24 24">${t[2]}</svg>${t[1]}</button>`).join('')}</nav></div>`;
-  window.scrollTo(0, y);
+  const app = $('#app'), y = app.scrollTop;
+  const snap = !enter && renderedTab === tab[0] ? snapshotAnim() : null;
+  app.innerHTML = `<div class="page${enter ? ' enter' : ''}">${tab[3]()}</div>`;
+  renderedTab = tab[0];
+  renderTabs(tab[0]);
+  app.scrollTop = enter ? 0 : y;
+  if (enter) { [...app.firstElementChild.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 12))); countUp(app); }
+  else if (snap) tween(snap);
+  applyTouch();
+  checkCelebrate();
   if (tab[0] === 'progress') loadPhotos();
 }
-function setTab(t) { S.ui.tab = t; save(); render(); window.scrollTo(0, 0); }
+function setTab(t) { S.ui.tab = t; save(); render(true); }
 
 /* ───────────── Acciones ───────────── */
 const A = {
-  close: closeSheet,
+  close: () => closeSheet(),
   tab: (d) => setTab(d.v),
   day: (d) => { const n = addDays(cur, +d.v); if (n <= today()) { cur = n; render(); } },
   water: (d) => { const x = wr(cur); x.water = Math.max(0, x.water + +d.v); save(); render(); if (+d.v > 0 && x.water >= S.goals.water && x.water - +d.v < S.goals.water) toast('💧 ¡Meta de agua cumplida!'); },
@@ -714,7 +784,7 @@ F.onboard = (f, form) => {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const fn = A[el.dataset.a]; if (!fn) return;
-  e.preventDefault(); fn(el.dataset, el);
+  e.preventDefault(); touch = { a: el.dataset.a, v: el.dataset.v, id: el.dataset.id }; fn(el.dataset, el);
 });
 document.addEventListener('submit', e => {
   e.preventDefault();
@@ -740,7 +810,7 @@ document.addEventListener('visibilitychange', () => {
 /* ───────────── Inicio ───────────── */
 const hashTab = location.hash.replace('#', '');
 if (TABS.some(t => t[0] === hashTab)) S.ui.tab = hashTab;
-render();
+render(true);
 if (!S.setup) openOnboarding();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__ruta = { get S() { return S; }, render, setTab, score, streak, levelInfo };
