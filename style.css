@@ -190,3 +190,11 @@ svg.chart{width:100%;height:auto;display:block}
 /* Ventana de la app más baja que la pantalla (iOS): barra lo más abajo posible */
 .gap .tabbar{padding-bottom:4px}
 .gap #app{padding-bottom:92px}
+/* Modo borde real: usa 100lvh (pantalla completa) en lugar de la ventana dinámica */
+.low,.low body{height:100lvh}
+.low body{bottom:auto}
+.low .tabbar{bottom:auto;top:100lvh;transform:translateY(-100%);padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.low #app{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.low .sheet-wrap{bottom:auto;height:100lvh}
+.low .toast{bottom:auto;top:calc(100lvh - 160px)}
+.lowask{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);z-index:300;background:#141a14;border:1px solid var(--lime);border-radius:18px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:15px;animation:rise .4s both}

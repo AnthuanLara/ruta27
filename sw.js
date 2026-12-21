@@ -1,5 +1,5 @@
 // Service worker: deja la app lista para usarse sin internet.
-const CACHE = 'ruta27-v4';
+const CACHE = 'ruta27-v5';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'

@@ -22,7 +22,7 @@ const DOWL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const longDate = s => parse(s).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = s => parse(s).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 const liters = ml => String(+(ml / 1000).toFixed(2));
-const VERSION = '2.2';
+const VERSION = '2.3';
 const GRACE = 2;            // días de gracia por semana
 const COUNT_AT = 70;        // % mínimo para que un día cuente en la racha
 
@@ -473,6 +473,7 @@ function viewMore() {
     <div class="item" data-a="habits-edit"><div class="ic">✅</div><div class="tx"><b>Mis hábitos</b><small class="mut">${S.habits.length} hábitos de “días sin”</small></div><div class="rt mut">›</div></div>
     <div class="item" data-a="profile-edit"><div class="ic">👤</div><div class="tx"><b>Mi perfil</b><small class="mut">${esc(S.profile.name)} · ${S.profile.height} cm · ${S.profile.startWeight} → ${S.profile.goalWeight} kg</small></div><div class="rt mut">›</div></div>
     <div class="item" data-a="update"><div class="ic">🔄</div><div class="tx"><b>Buscar actualización</b><small class="mut">Versión ${VERSION} · recarga la app sin perder tus datos</small></div><div class="rt mut">›</div></div>
+    ${document.documentElement.classList.contains('gap') ? `<div class="item" data-a="low-toggle"><div class="ic">📐</div><div class="tx"><b>Barra pegada al borde</b><small class="mut">${S.ui.low === true ? 'Activada' : 'Desactivada'} · toca para cambiar</small></div><div class="rt mut">›</div></div>` : ''}
     <div class="item" data-a="backup"><div class="ic">💾</div><div class="tx"><b>Copia de seguridad</b><small class="mut">Exportar o restaurar tus datos</small></div><div class="rt mut">›</div></div>
   </div>
 
@@ -578,10 +579,27 @@ function diag() {
   const sa = !!navigator.standalone, dm = matchMedia('(display-mode: standalone)').matches;
   el.innerHTML = `Versión ${VERSION}<br>pantalla ${screen.width}×${screen.height} · ventana ${innerWidth}×${innerHeight}<br>margen sup ${inT} / inf ${inB} · barra a ${Math.round(innerHeight - tb.bottom)}px del borde<br>standalone: ${sa} · display-mode: ${dm} · visualViewport ${vv ? Math.round(vv.height) + ' (x' + vv.scale + ')' : '—'}<br>vh ${m('100vh')} · dvh ${m('100dvh')} · svh ${m('100svh')} · lvh ${m('100lvh')} · fill ${m('-webkit-fill-available')}<br>dpr ${devicePixelRatio}`;
 }
-// Si la ventana de la app es más baja que la pantalla, la barra se pega lo más abajo posible.
+// iOS a veces coloca los elementos fijos en una ventana "dinámica" más baja que la pantalla real (dvh < lvh).
+// Si lo detectamos, anclamos la barra al borde real (100lvh). Con un seguro: si no ves la barra, se revierte sola.
 function applyGap() {
-  const gap = screen.height - innerHeight, sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  document.documentElement.classList.toggle('gap', !!sa && gap > 24 && gap < 140 && innerHeight > innerWidth);
+  const gap = screen.height - innerHeight, root = document.documentElement;
+  const sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const cond = !!sa && gap > 24 && gap < 140 && innerHeight > innerWidth;
+  root.classList.toggle('gap', cond);
+  if (!cond || S.ui.low === false) { root.classList.remove('low'); return; }
+  root.classList.add('low');
+  if (S.ui.low === undefined) askLow();
+}
+function askLow() {
+  if ($('#lowask')) return;
+  const b = document.createElement('div'); b.id = 'lowask'; b.className = 'lowask';
+  b.innerHTML = `<b>¿Ves la barra de navegación pegada abajo, en el borde?</b><div class="row" style="gap:8px;margin:10px 0 6px"><button class="btn sm" data-a="low-yes">Sí, déjala así</button><button class="btn alt sm" data-a="low-no">No / se ve mal</button></div><small class="mut">Si no respondes, vuelve sola a como estaba en <span id="lowt">12</span> s</small>`;
+  document.body.appendChild(b);
+  let n = 12; const iv = setInterval(() => {
+    if (!$('#lowask')) { clearInterval(iv); return; }
+    n--; const t = $('#lowt'); if (t) t.textContent = n;
+    if (n <= 0) { clearInterval(iv); A['low-no'](); }
+  }, 1000);
 }
 function setTab(t) { S.ui.tab = t; save(); render(true); }
 
@@ -652,6 +670,9 @@ const A = {
     try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
     flush(); setTimeout(() => location.reload(), 500);
   },
+  'low-yes': () => { S.ui.low = true; save(); $('#lowask')?.remove(); toast('✅ Barra fijada al borde'); render(); },
+  'low-no': () => { S.ui.low = false; save(); $('#lowask')?.remove(); applyGap(); render(); },
+  'low-toggle': () => { S.ui.low = S.ui.low === true ? false : undefined; save(); applyGap(); render(); },
   backup: () => openSheet('Copia de seguridad', `<div class="infobox">Guarda un archivo con todos tus datos (menos las fotos). Útil para cambiar de teléfono o por seguridad. Hazlo una vez a la semana.</div>
     <button class="btn mt" data-a="export">⬇️ Exportar mis datos</button>
     <label class="f">Restaurar desde un archivo</label><input type="file" id="imp" accept="application/json,.json"><button class="btn alt mt2" data-a="import">⬆️ Restaurar</button>
