@@ -22,7 +22,7 @@ const DOWL = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const longDate = s => parse(s).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = s => parse(s).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 const liters = ml => String(+(ml / 1000).toFixed(2));
-const VERSION = '2.0';
+const VERSION = '2.1';
 const GRACE = 2;            // días de gracia por semana
 const COUNT_AT = 70;        // % mínimo para que un día cuente en la racha
 
@@ -483,6 +483,7 @@ function viewMore() {
     <div class="item"><div class="ic">🧠</div><div class="tx"><b>Confianza y comunicación</b><small class="mut">Etapa 3 · retos pequeños y progresivos</small></div></div>
     <div class="item"><div class="ic">☁️</div><div class="tx"><b>Sincronizar iPhone, iPad y Mac</b><small class="mut">Pendiente · y pasos automáticos desde el Apple Watch</small></div></div>
   </div>
+  <div class="infobox" id="diag" style="font-size:11px"></div>
   <div class="infobox">Esta app es una guía de organización, no consejo médico. Cambios de dieta, carga de ejercicio o dudas con tu ácido úrico, hernia o rodillas: consúltalos con tu papá o tu médico.</div>`;
 }
 
@@ -566,6 +567,14 @@ function render(enter = false) {
   applyTouch();
   checkCelebrate();
   if (tab[0] === 'progress') loadPhotos();
+  if (tab[0] === 'more') diag();
+}
+function diag() {
+  const el = $('#diag'); if (!el) return;
+  const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top)';
+  document.body.appendChild(pr); const cs = getComputedStyle(pr), inB = cs.paddingBottom, inT = cs.paddingTop; pr.remove();
+  const tb = $('#tabs').getBoundingClientRect();
+  el.textContent = `Versión ${VERSION} · pantalla ${screen.width}×${screen.height} · ventana ${innerWidth}×${innerHeight} · margen sup ${inT} / inf ${inB} · barra baja a ${Math.round(innerHeight - tb.bottom)}px del borde`;
 }
 function setTab(t) { S.ui.tab = t; save(); render(true); }
 

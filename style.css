@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 body{position:fixed;inset:0;width:100%}
 /* La pantalla scrollea dentro de #app; la barra de abajo queda fija y nunca se mueve. */
 #app{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
-  padding:calc(env(safe-area-inset-top) + 18px) 0 calc(112px + env(safe-area-inset-bottom))}
+  padding:calc(env(safe-area-inset-top) + 18px) 0 calc(104px + min(env(safe-area-inset-bottom), 12px))}
 body.noscroll #app{overflow:hidden}
 .page{max-width:520px;margin:0 auto;padding:0 18px}
 h1,h2,h3,p{margin:0}
@@ -120,7 +120,7 @@ svg.chart{width:100%;height:auto;display:block}
 /* Tab bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;
   background:rgba(10,12,10,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);
-  padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  padding:9px 8px calc(8px + min(env(safe-area-inset-bottom), 12px))}
 .tabs-in{display:flex;width:100%;max-width:520px;position:relative}
 .tabbar .ind{position:absolute;top:-9px;left:0;width:20%;height:3px;transition:transform .5s cubic-bezier(.3,1.35,.5,1);pointer-events:none}
 .tabbar .ind::after{content:'';display:block;width:30px;height:3px;border-radius:0 0 5px 5px;background:var(--lime);margin:0 auto;box-shadow:0 2px 14px var(--lime)}
